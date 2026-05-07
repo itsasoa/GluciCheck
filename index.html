@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GluciCheck</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="app-header">
+        <h1>GluciCheck <i class="fa-solid fa-droplet" style="color: var(--primary-color);"></i></h1>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+
+        <!-- VIEW 1: CALCULATEUR (Default) -->
+        <section id="view-calc" class="view active">
+            <div class="card">
+                <h2>1. Composer le repas</h2>
+                
+                <div class="action-buttons">
+                    <!-- Photo Input -->
+                    <label class="btn btn-outline" for="camera-input">
+                        <i class="fa-solid fa-camera"></i> Photo
+                    </label>
+                    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+                    
+                    <!-- Voice Input -->
+                    <button id="voice-btn" class="btn btn-outline">
+                        <i class="fa-solid fa-microphone"></i> Dicter
+                    </button>
+                    
+                    <!-- Manual Input -->
+                    <button id="manual-btn" class="btn btn-outline">
+                        <i class="fa-solid fa-plus"></i> Manuel
+                    </button>
+                </div>
+
+                <div id="food-list" class="food-list hidden">
+                    <!-- Food items will appear here -->
+                </div>
+
+                <div class="total-carbs">
+                    <span>Total Glucides estimés:</span>
+                    <strong id="total-carbs-val">0 g</strong>
+                </div>
+            </div>
+
+            <div class="card mt-15">
+                <h2>2. Glycémie Actuelle</h2>
+                <div class="input-group">
+                    <input type="number" id="current-bg" placeholder="Ex: 140" step="1">
+                    <span class="unit">mg/dL</span>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-label">Bolus Suggéré</div>
+                <div class="result-value"><span id="suggested-bolus">0.0</span> U</div>
+                <button id="save-meal-btn" class="btn btn-primary mt-15" disabled>
+                    <i class="fa-solid fa-check"></i> Sauvegarder le Repas
+                </button>
+            </div>
+            
+            <!-- Loading indicator for AI Mock -->
+            <div id="ai-loader" class="loader-overlay hidden">
+                <div class="spinner"></div>
+                <p>Analyse par IA en cours...</p>
+            </div>
+        </section>
+
+        <!-- VIEW 2: HISTORIQUE -->
+        <section id="view-history" class="view">
+            <div class="header-with-action">
+                <h2>Historique des Repas</h2>
+                <button id="export-btn" class="btn btn-small">
+                    <i class="fa-solid fa-file-export"></i> Exporter (CSV)
+                </button>
+            </div>
+            
+            <div id="history-list" class="history-list">
+                <!-- History items will be injected here -->
+                <p class="empty-state">Aucun repas sauvegardé pour le moment.</p>
+            </div>
+        </section>
+
+        <!-- VIEW 3: PARAMÈTRES -->
+        <section id="view-settings" class="view">
+            <!-- A. Paramètres Bolus -->
+            <div class="card">
+                <h2>1. Paramètres de Bolus</h2>
+                <p class="settings-desc">Ces valeurs servent de base au calcul de votre bolus.</p>
+                <div class="form-group">
+                    <label for="setting-ratio">Ratio Glucides/Insuline (1 U pour X g)</label>
+                    <div class="input-group">
+                        <input type="number" id="setting-ratio" value="10">
+                        <span class="unit">g/U</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="setting-target">Glycémie Cible</label>
+                    <div class="input-group">
+                        <input type="number" id="setting-target" value="100">
+                        <span class="unit">mg/dL</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="setting-sensitivity">Sensibilité (1 U baisse de X)</label>
+                    <div class="input-group">
+                        <input type="number" id="setting-sensitivity" value="40">
+                        <span class="unit">mg/dL</span>
+                    </div>
+                </div>
+                <button id="save-settings-btn" class="btn btn-primary mt-15">Enregistrer</button>
+                <p id="settings-msg" class="success-msg hidden">Paramètres sauvegardés !</p>
+            </div>
+
+            <!-- B. Base Alimentaire -->
+            <div class="card mt-15">
+                <h2>2. Base Alimentaire</h2>
+                <div class="form-group">
+                    <label>Quelle base utiliser pour l'autocomplétion ?</label>
+                    <select id="setting-db-source" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-family: inherit; font-size: 14px; margin-top: 5px;">
+                        <option value="both">Base Publique + Base Personnelle</option>
+                        <option value="personal">Base Personnelle uniquement</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- C. Gestionnaire Base Perso -->
+            <div class="card mt-15">
+                <h2>3. Ma Base Personnelle</h2>
+                <p class="settings-desc">Gérez les aliments que vous avez ajoutés manuellement.</p>
+                
+                <div class="action-buttons mb-15">
+                    <button id="export-db-btn" class="btn btn-outline" style="font-size: 12px; padding: 5px;"><i class="fa-solid fa-download"></i> Exporter</button>
+                    <label class="btn btn-outline" for="import-db-input" style="font-size: 12px; padding: 5px; cursor: pointer; text-align: center; line-height: 2;"><i class="fa-solid fa-upload"></i> Importer</label>
+                    <input type="file" id="import-db-input" accept=".json" hidden>
+                    <button id="print-db-btn" class="btn btn-outline" style="font-size: 12px; padding: 5px;"><i class="fa-solid fa-print"></i> Imprimer</button>
+                </div>
+                
+                <div id="personal-db-list" class="history-list" style="max-height: 250px; overflow-y: auto;">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" data-target="view-calc">
+            <i class="fa-solid fa-calculator"></i>
+            <span>Calculs</span>
+        </div>
+        <div class="nav-item" data-target="view-history">
+            <i class="fa-solid fa-clock-rotate-left"></i>
+            <span>Historique</span>
+        </div>
+        <div class="nav-item" data-target="view-settings">
+            <i class="fa-solid fa-gear"></i>
+            <span>Paramètres</span>
+        </div>
+    </nav>
+
+    <!-- Modal d'ajout manuel -->
+    <div id="add-food-modal" class="loader-overlay hidden">
+        <div class="modal-card">
+            <h2>Ajouter un aliment</h2>
+            <div class="form-group mt-15">
+                <label>Recherche d'aliment</label>
+                <div class="input-group autocomplete-container" style="position: relative;">
+                    <input type="text" id="food-search-input" name="food_query_str" placeholder="Ex: Riz blanc" autocomplete="new-password" autocorrect="off" autocapitalize="none" spellcheck="false" data-form-type="other">
+                    <div id="autocomplete-list" class="autocomplete-items hidden"></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Poids évalué : <strong id="weight-display" style="color: var(--primary-color);">0 g</strong></label>
+                <input type="range" id="manual-weight" min="0" max="500" value="0" step="5" style="width: 100%; margin-top: 10px;">
+            </div>
+            <div class="form-group">
+                <label>Glucides pour 100g</label>
+                <div class="input-group">
+                    <input type="number" id="manual-carbs100" placeholder="28">
+                    <span class="unit">g</span>
+                </div>
+                <small id="carbs-locked-msg" class="hidden" style="color: var(--success-color); font-size: 12px; margin-top: 5px; display: block;">
+                    <i class="fa-solid fa-lock"></i> Valeur issue de la base (verrouillée)
+                </small>
+            </div>
+            <div style="background: rgba(14, 165, 233, 0.1); padding: 10px; border-radius: 8px; text-align: center; margin-bottom: 15px;">
+                <span style="font-size: 14px; color: var(--text-muted);">Glucides pour cet aliment : </span>
+                <strong id="manual-total-preview" style="font-size: 18px; color: var(--primary-color);">0.0 g</strong>
+            </div>
+            <div class="action-buttons">
+                <button id="cancel-manual-btn" class="btn btn-outline">Annuler</button>
+                <button id="confirm-manual-btn" class="btn btn-primary">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts externes (IA) -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@latest"></script>
+
+    <!-- Base de données et logique -->
+    <script src="ciqual_db.js?v=4"></script>
+    <script src="app.js?v=8"></script>
+</body>
+</html>
